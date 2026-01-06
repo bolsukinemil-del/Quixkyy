@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Qwickygram Premium</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #3390ec;
+            --bg: #0f0f0f;
+            --surface: #212121;
+            --surface-hover: #2c2c2c;
+            --text: #ffffff;
+            --text-secondary: #aaaaaa;
+            --error: #ff3b30;
+            --accent: #8774e1;
+            --premium-gradient: linear-gradient(135deg, #f7b733, #fc4a1a);
+            --msg-my: #7055e8;
+            --msg-other: #212121;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 480px;
+            background-color: var(--bg);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            position: relative;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        /* --- SCREENS --- */
+        .screen {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+            padding: 15px;
+            box-sizing: border-box;
+            overflow-y: auto;
+            background: var(--bg);
+            position: absolute;
+            top: 0; left: 0; width: 100%;
+            z-index: 10;
+        }
+
+        .screen.active { display: flex; z-index: 20; }
+
+        /* --- UI ELEMENTS --- */
+        h1, h2, h3 { text-align: center; margin: 10px 0; font-weight: 500; }
+        
+        input, select, textarea, button {
+            width: 100%;
+            padding: 14px;
+            margin: 8px 0;
+            border-radius: 12px;
+            border: none;
+            box-sizing: border-box;
+            font-size: 16px;
+            font-family: inherit;
+        }
+
+        input, select, textarea {
+            background-color: var(--surface);
+            color: white;
+            outline: none;
+            transition: 0.2s;
+        }
+        input:focus { background-color: var(--surface-hover); }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+        }
+        button:active { transform: scale(0.98); }
+        button:disabled { background-color: #333; color: #777; cursor: not-allowed; }
+        
+        .btn-secondary { background-color: var(--surface); color: var(--text); }
+        .btn-danger { background-color: var(--error); }
+        .btn-premium { background: var(--premium-gradient); color: #fff; border: 1px solid #ffcc00; }
+
+        /* --- AVATAR --- */
+        .avatar-wrapper {
+            position: relative;
+            width: 100px;
+            height: 100px;
+            margin: 10px auto;
+        }
+        .avatar-upload {
+            width: 100%; height: 100%;
+            border-radius: 50%;
+            background: var(--surface);
+            overflow: hidden;
+            cursor: pointer;
+            border: 2px solid var(--primary);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .avatar-upload img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .story-badge {
+            position: absolute; bottom: 0; right: 0;
+            background: var(--primary); color: white;
+            width: 28px; height: 28px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; font-weight: bold; border: 2px solid var(--bg);
+            cursor: pointer;
+        }
+
+        /* --- HEADER (MAIN) --- */
+        .main-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 0;
+            margin-bottom: 10px;
+        }
+        .menu-btn { font-size: 24px; cursor: pointer; padding: 5px; }
+        
+        /* --- LISTS --- */
+        .user-item {
+            display: flex; align-items: center;
+            padding: 12px;
+            background: var(--surface);
+            border-radius: 14px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .user-item:hover { background: var(--surface-hover); }
+        
+        .user-avatar-small {
+            width: 50px; height: 50px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-right: 12px;
+        }
+        .user-info { flex: 1; }
+        .user-name { font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 5px; }
+        .user-last-msg { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+        .user-meta { display: flex; flex-direction: column; align-items: flex-end; font-size: 12px; color: var(--text-secondary); }
+
+        /* --- CHAT --- */
+        .chat-header {
+            display: flex; align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #333;
+            background: rgba(15,15,15,0.95);
+        }
+        .back-btn { background: none; font-size: 24px; padding: 0 10px; width: auto; color: var(--text); }
+        
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px 5px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .message {
+            max-width: 75%;
+            padding: 10px 14px;
+            border-radius: 16px;
+            font-size: 15px;
+            word-wrap: break-word;
+            position: relative;
+            line-height: 1.4;
+        }
+        .message.my { align-self: flex-end; background-color: var(--msg-my); border-bottom-right-radius: 4px; }
+        .message.other { align-self: flex-start; background-color: var(--msg-other); border-bottom-left-radius: 4px; }
+        .message img { max-width: 100%; border-radius: 10px; margin-top: 5px; }
+
+        .chat-input-area {
+            display: flex; gap: 10px; padding: 10px 0; align-items: center;
+            border-top: 1px solid #333;
+        }
+        .media-btn { background: none; font-size: 24px; padding: 0 8px; width: auto; color: var(--text-secondary); }
+
+        /* --- MODALS / MENUS --- */
+        .modal-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 100;
+            display: none;
+            justify-content: center;
+            align-items: center; /* Center content */
+        }
+        .modal-overlay.open { display: flex; }
+        
+        /* Sidebar Menu */
+        .sidebar {
+            position: absolute; top: 0; left: -80%; width: 75%; height: 100%;
+            background: #181818;
+            z-index: 101;
+            transition: 0.3s;
+            padding: 20px;
+            box-shadow: 5px 0 15px rgba(0,0,0,0.5);
+            display: flex; flex-direction: column;
+        }
+        .sidebar.open { left: 0; }
+        
+        .sidebar-header { margin-bottom: 30px; border-bottom: 1px solid #333; padding-bottom: 20px; }
+        .sidebar-item { padding: 15px; font-size: 16px; cursor: pointer; border-radius: 10px; margin-bottom: 5px; display: flex; align-items: center; gap: 10px; }
+        .sidebar-item:hover { background: var(--surface); }
+        .sidebar-item i { width: 24px; text-align: center; }
+
+        /* General Modal Box */
+        .modal-box {
+            background: var(--surface);
+            padding: 20px;
+            border-radius: 20px;
+            width: 90%;
+            max-height: 80%;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        /* --- BADGES & ICONS --- */
+        .verified-badge { color: #3390ec; margin-left: 4px; font-size: 14px; }
+        .premium-star { color: #f7b733; margin-left: 4px; font-size: 14px; }
+        .custom-badge-icon { margin-left: 5px; font-size: 16px; }
+
+        /* --- ADMIN PANEL --- */
+        .admin-header { background: #330000; padding: 10px; border-radius: 10px; margin-bottom: 10px; border: 1px solid red; }
+
+        /* --- CALL SCREEN --- */
+        .call-screen {
+            background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url('https://w0.peakpx.com/wallpaper/826/50/HD-wallpaper-dark-blur-blur-gradient.jpg');
+            background-size: cover;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 50px 20px;
+            z-index: 200;
+        }
+        .call-avatar { width: 120px; height: 120px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.2); margin-bottom: 20px; }
+        .call-status { font-size: 18px; opacity: 0.8; margin-bottom: 10px; }
+        .call-name { font-size: 28px; font-weight: bold; }
+        .call-buttons { display: flex; gap: 40px; }
+        .call-btn { width: 70px; height: 70px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px; }
+        .call-btn.end { background: #ff3b30; }
+        .call-btn.accept { background: #34c759; }
+
+        /* --- TOGGLES --- */
+        .toggle-row { display: flex; justify-content: space-between; align-items: center; margin: 10px 0; padding: 10px; background: var(--surface-hover); border-radius: 10px; }
+        .toggle-switch { position: relative; display: inline-block; width: 40px; height: 24px; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #555; transition: .4s; border-radius: 24px; }
+        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--primary); }
+        input:checked + .slider:before { transform: translateX(16px); }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <div id="screen-auth" class="screen active">
+        <h1 style="color: var(--primary); font-size: 32px; margin-top: 40px;">Qwickygram</h1>
+        <p style="text-align: center; color: #888; margin-bottom: 30px;">Свобода общения</p>
+
+        <div class="avatar-wrapper">
+            <div class="avatar-upload" onclick="document.getElementById('avatarInput').click()">
+                <img id="avatarPreview" src="https://cdn-icons-png.flaticon.com/512/847/847969.png">
+            </div>
+            <input type="file" id="avatarInput" accept="image/*" style="display: none;">
+        </div>
+
+        <label style="font-size: 12px; color: #888; margin-left: 5px;">Страна / Номер</label>
+        <div style="display: flex; gap: 10px;">
+            <select id="countryCode" onchange="handleCountryChange()" style="width: 35%;">
+                <option value="+375">🇧🇾 +375</option>
+                <option value="+7">🇷🇺 +7</option>
+                <option value="+380">🇺🇦 +380</option>
+                <option value="+1">🇺🇸 +1</option>
+                <option value="+49">🇩🇪 +49</option>
+                <option value="+48">🇵🇱 +48</option>
+                <option value="+888">🏴‍☠️ +888 (Anon)</option>
+            </select>
+            <input type="text" id="generatedPhone" readonly placeholder="Номер...">
+        </div>
+        <button onclick="generatePhone()" id="btnGenPhone" class="btn-secondary">🎲 Сгенерировать</button>
+
+        <input type="text" id="firstName" placeholder="Имя (обязательно)">
+        <input type="text" id="lastName" placeholder="Фамилия">
+        <input type="text" id="username" placeholder="@username" oninput="checkUsernameInput()">
+        <div id="usernameError" style="color: var(--error); font-size: 12px; text-align: center; height: 16px;"></div>
+
+        <button id="btnRegister" onclick="startRegistration()" disabled style="margin-top: 20px;">Создать аккаунт</button>
+        <div id="verificationSection" style="display:none; margin-top: 10px; background: #222; padding: 15px; border-radius: 12px; border: 1px solid var(--accent);">
+            <p style="font-size: 13px; text-align: center; margin-bottom: 10px;">Введите код из 6 цифр.<br>Это платный номер, пиши <b onclick="openDirectChat('1rxlzq')" style="color:var(--primary);cursor:pointer">@1rxlzq</b></p>
+            <input type="text" id="verifyCodeInput" placeholder="Код (6 цифр)" maxlength="6" style="text-align:center; letter-spacing: 5px;">
+            <button onclick="completeRegistration()" class="btn-premium">Подтвердить</button>
+        </div>
+    </div>
+
+    <div id="screen-main" class="screen">
+        <div class="main-header">
+            <div class="menu-btn" id="menuBtn">☰</div>
+            <div style="font-weight: bold; font-size: 18px;">Qwickygram</div>
+            <div style="width: 24px;"></div> </div>
+
+        <input type="text" id="searchInput" placeholder="🔍 Поиск по @username..." oninput="searchUsers()" style="background: var(--surface); border-radius: 20px;">
+        
+        <div id="usersList" style="margin-top: 10px;">
+            </div>
+    </div>
+
+    <div id="screen-chat" class="screen" style="background: #000;">
+        <div class="chat-header">
+            <button class="back-btn" onclick="showScreen('screen-main')">←</button>
+            <img id="chatHeaderAvatar" class="user-avatar-small" style="width: 35px; height: 35px; margin-right: 10px;" onclick="viewProfile(currentChatPartner)">
+            <div style="flex:1; cursor: pointer;" onclick="viewProfile(currentChatPartner)">
+                <div id="chatHeaderName" style="font-weight: bold; font-size: 15px;">User</div>
+                <div id="chatHeaderStatus" style="font-size: 11px; color: #888;">В сети</div>
+            </div>
+            <button class="media-btn" onclick="startCall()">📞</button>
+        </div>
+        
+        <div id="chatMessages" class="chat-messages"></div>
+
+        <div class="chat-input-area">
+            <label for="chatImgInput" class="media-btn" style="cursor: pointer;">📎</label>
+            <input type="file" id="chatImgInput" accept="image/*" style="display:none" onchange="sendImage()">
+            <input type="text" id="msgInput" placeholder="Сообщение..." style="margin: 0; border-radius: 20px;">
+            <button onclick="sendMessage()" style="width: 45px; height: 45px; border-radius: 50%; padding: 0;">➤</button>
+        </div>
+    </div>
+
+    <div id="screen-call" class="screen call-screen">
+        <div style="text-align: center; margin-top: 50px;">
+            <img id="callAvatar" src="" class="call-avatar">
+            <div id="callName" class="call-name">User</div>
+            <div id="callStatus" class="call-status">Звонок...</div>
+        </div>
+        <div class="call-buttons">
+            <div class="call-btn end" onclick="endCall()">📵</div>
+        </div>
+    </div>
+
+</div>
+
+<div id="sidebarOverlay" class="modal-overlay" onclick="closeSidebar()">
+    <div class="sidebar" id="sidebar" onclick="event.stopPropagation()">
+        <div class="sidebar-header">
+            <img id="menuAvatar" src="" style="width: 60px; height: 60px; border-radius: 50%; object-fit: cover; margin-bottom: 10px;">
+            <div id="menuName" style="font-weight: bold; font-size: 18px;">Name</div>
+            <div id="menuUsername" style="color: #888; font-size: 14px;">@username</div>
+        </div>
+        
+        <div class="sidebar-item" onclick="openProfileEdit()">👤 Профиль</div>
+        <div class="sidebar-item" onclick="openPrivacy()">🔒 Конфиденциальность</div>
+        <div class="sidebar-item" style="color: #f7b733;" onclick="openPremium()">🌟 Купить Qwick_Premium</div>
+        <div class="sidebar-item" onclick="addAccount()">➕ Добавить аккаунт</div>
+        <div class="sidebar-item" onclick="logout()" style="color: var(--error);">🚪 Выйти</div>
+        
+        <div style="margin-top: auto; padding: 20px; text-align: center; color: #333; font-size: 12px;">v5.0.1</div>
+    </div>
+</div>
+
+<div id="modalProfile" class="modal-overlay">
+    <div class="modal-box">
+        <h3>Редактировать профиль</h3>
+        <div class="avatar-upload" onclick="document.getElementById('editAvatarInput').click()" style="width: 80px; height: 80px; margin: 0 auto;">
+            <img id="editAvatarPreview" src="">
+        </div>
+        <input type="file" id="editAvatarInput" accept="image/*" style="display: none;">
+        
+        <label style="font-size: 12px; color: #888;">Имя</label>
+        <input type="text" id="editFirst">
+        <label style="font-size: 12px; color: #888;">Фамилия</label>
+        <input type="text" id="editLast">
+        <label style="font-size: 12px; color: #888;">Цвет имени (Premium)</label>
+        <input type="color" id="editColor" value="#ffffff" disabled>
+        
+        <div style="margin-top: 10px; display: flex; gap: 10px;">
+            <button class="btn-secondary" onclick="closeModal('modalProfile')">Отмена</button>
+            <button onclick="saveProfile()">Сохранить</button>
+        </div>
+    </div>
+</div>
+
+<div id="modalPremium" class="modal-overlay">
+    <div class="modal-box" style="background: #1a1a1a; border: 1px solid #f7b733;">
+        <h2 style="background: var(--premium-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Qwick_Premium</h2>
+        <p style="font-size: 13px; color: #ccc; text-align: center;">Разблокируй эксклюзивные функции!</p>
+        
+        <ul style="font-size: 14px; padding-left: 20px; color: #eee;">
+            <li>🌈 Цвет профиля</li>
+            <li>😎 Уникальные значки (🔫, 666, 888)</li>
+            <li>📹 Загрузка Stories</li>
+            <li>✨ Смайлик у имени</li>
+        </ul>
+
+        <h4 style="margin: 10px 0;">Тарифы:</h4>
+        <div class="premium-option" onclick="selectPrice('1 месяц', '69₽')">1 месяц - 69₽</div>
+        <div class="premium-option" onclick="selectPrice('3 месяца', '199₽')">3 месяца - 199₽</div>
+        <div class="premium-option" onclick="selectPrice('6 месяцев', '399₽')">6 месяцев - 399₽</div>
+        <div class="premium-option" onclick="selectPrice('9 месяцев', '599₽')">9 месяцев - 599₽</div>
+        <div class="premium-option" onclick="selectPrice('12 месяцев', '799₽')">12 месяцев - 799₽</div>
+
+        <button id="btnBuyPremium" onclick="buyPremiumAction()" class="btn-premium" style="margin-top: 15px;">Купить</button>
+        <button class="btn-secondary" onclick="closeModal('modalPremium')" style="margin-top: 5px;">Закрыть</button>
+    </div>
+</div>
+
+<div id="modalPrivacy" class="modal-overlay">
+    <div class="modal-box">
+        <h3>Конфиденциальность</h3>
+        <div class="toggle-row">
+            <span>Никому не показывать аватарку</span>
+            <label class="toggle-switch">
+                <input type="checkbox" id="privacyHideAvatar">
+                <span class="slider"></span>
+            </label>
+        </div>
+        <div class="toggle-row">
+            <span>Скрыть "Был в сети"</span>
+            <label class="toggle-switch">
+                <input type="checkbox" id="privacyHideLastSeen">
+                <span class="slider"></span>
+            </label>
+        </div>
+        <button onclick="savePrivacy()" style="margin-top: 10px;">Сохранить настройки</button>
+        <button class="btn-secondary" onclick="closeModal('modalPrivacy')" style="margin-top: 5px;">Закрыть</button>
+    </div>
+</div>
+
+<div id="modalViewProfile" class="modal-overlay">
+    <div class="modal-box" style="text-align: center;">
+        <img id="viewProfileAvatar" src="" style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover;">
+        <h2 id="viewProfileName">User</h2>
+        <p id="viewProfileUsername" style="color: var(--primary);">@username</p>
+        <p id="viewProfileBio" style="font-size: 13px; color: #888;"></p>
+        
+        <div id="premiumBadgesArea" style="margin: 10px 0; font-size: 20px;"></div>
+        
+        <button class="btn-secondary" onclick="closeModal('modalViewProfile')">Закрыть</button>
+    </div>
+</div>
+
+<div id="modalAdminLogin" class="modal-overlay">
+    <div class="modal-box">
+        <h3>🔒 Доступ запрещен</h3>
+        <input type="password" id="adminKeyInput" placeholder="Введите ключ доступа">
+        <button onclick="checkAdminKey()">Войти</button>
+        <button class="btn-secondary" onclick="closeModal('modalAdminLogin')">Отмена</button>
+    </div>
+</div>
+
+<div id="modalAdminPanel" class="modal-overlay">
+    <div class="modal-box" style="background: #111; border: 1px solid #333; height: 90%;">
+        <div class="admin-header">
+            <h3 style="color: red; margin: 0;">ADMIN GOD MODE</h3>
+        </div>
+        
+        <div style="background: #222; padding: 10px; border-radius: 10px; margin-bottom: 10px;">
+            <h4>Выдать Премиум</h4>
+            <input type="text" id="admPremUser" placeholder="@Username">
+            <select id="admPremDuration">
+                <option value="1">1 Месяц</option>
+                <option value="12">12 Месяцев</option>
+                <option value="99">Навсегда</option>
+            </select>
+            <button class="btn-premium" onclick="admGivePremium()">Выдать</button>
+        </div>
+
+        <div style="background: #222; padding: 10px; border-radius: 10px; margin-bottom: 10px;">
+            <h4>Выдать Галочку</h4>
+            <input type="text" id="admVerifyUser" placeholder="@Username">
+            <button onclick="admGiveVerify()" style="background: #3390ec;">Подтвердить статус</button>
+        </div>
+
+        <div style="background: #222; padding: 10px; border-radius: 10px;">
+            <h4>Коды Подтверждения (+888)</h4>
+            <button onclick="admRefreshCodes()" class="btn-secondary" style="padding: 5px;">Обновить список</button>
+            <div id="admCodesList" style="margin-top: 10px; font-size: 12px; font-family: monospace;">
+                </div>
+        </div>
+
+        <button class="btn-secondary" onclick="closeModal('modalAdminPanel')" style="margin-top: 20px;">Закрыть панель</button>
+    </div>
+</div>
+
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+    import { getDatabase, ref, set, get, update, child, onValue, push, serverTimestamp, query, orderByChild } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js";
+
+    // --- CONFIGURATION ---
+    const firebaseConfig = {
+      apiKey: "AIzaSyD6Anms8Bb_TYM2LQq7KYr29o0_WhdT1rc",
+      authDomain: "qwickygram.firebaseapp.com",
+      databaseURL: "https://qwickygram-default-rtdb.firebaseio.com",
+      projectId: "qwickygram",
+      storageBucket: "qwickygram.firebasestorage.app",
+      messagingSenderId: "845198175020",
+      appId: "1:845198175020:web:0704962408fe2d43831a89"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // --- STATE ---
+    let myUser = null;
+    let currentChatPartner = null;
+    let avatarBase64 = "https://cdn-icons-png.flaticon.com/512/847/847969.png"; 
+    let menuClicks = 0; // For secret admin panel
+    let selectedPrice = "";
+    let tempRegData = null; // For +888 flow
+
+    // --- INITIALIZATION ---
+    window.onload = async () => {
+        const stored = localStorage.getItem('qwicky_user_v2'); // Changed key to reset old sessions
+        if(stored) {
+            const u = JSON.parse(stored);
+            // Verify user still exists
+            const snap = await get(ref(db, 'users/' + u.id));
+            if(snap.exists()) {
+                myUser = snap.val();
+                setupPresence();
+                showScreen('screen-main');
+                loadChatList();
+            } else {
+                localStorage.removeItem('qwicky_user_v2');
+            }
+        }
+    }
+
+    // --- PRESENCE SYSTEM ---
+    function setupPresence() {
+        if(!myUser) return;
+        // Simple heartbeat every 60s
+        setInterval(() => {
+            update(ref(db, 'users/' + myUser.id), {
+                lastSeen: Date.now()
+            });
+        }, 60000);
+        // Initial set
+        update(ref(db, 'users/' + myUser.id), { lastSeen: Date.now() });
+    }
+
+    // --- REGISTRATION ---
+    window.handleCountryChange = () => {
+        const code = document.getElementById('countryCode').value;
+        const btnGen = document.getElementById('btnGenPhone');
+        if(code === "+888") {
+            btnGen.textContent = "🎲 Получить Анонимный";
+        } else {
+            btnGen.textContent = "🎲 Сгенерировать";
+        }
+        document.getElementById('generatedPhone').value = "";
+    }
+
+    window.generatePhone = () => {
+        const code = document.getElementById('countryCode').value;
+        let num = "";
+        if(code === "+888") {
+            // Immutable random
+            for(let i=0; i<8; i++) num += Math.floor(Math.random()*10);
+            document.getElementById('generatedPhone').value = code + " " + num;
+            // Lock input slightly
+        } else {
+            // Standard generation (format: XXX XXX XX XX)
+            const p1 = Math.floor(Math.random() * 900) + 100;
+            const p2 = Math.floor(Math.random() * 900) + 100;
+            const p3 = Math.floor(Math.random() * 90) + 10;
+            const p4 = Math.floor(Math.random() * 90) + 10;
+            document.getElementById('generatedPhone').value = `${code} ${p1} ${p2} ${p3} ${p4}`;
+        }
+    }
+
+    document.getElementById('avatarInput').addEventListener('change', handleAvatarUpload);
+    document.getElementById('editAvatarInput').addEventListener('change', handleAvatarUpload);
+
+    function handleAvatarUpload(e) {
+        if (this.files && this.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                if(e.target.id === 'avatarInput') {
+                    avatarBase64 = evt.target.result;
+                    document.getElementById('avatarPreview').src = avatarBase64;
+                } else {
+                    document.getElementById('editAvatarPreview').src = evt.target.result;
+                }
+            }
+            reader.readAsDataURL(this.files[0]);
+        }
+    }
+
+    window.checkUsernameInput = async () => {
+        let val = document.getElementById('username').value;
+        const btn = document.getElementById('btnRegister');
+        const err = document.getElementById('usernameError');
+
+        if(!val.startsWith('@')) {
+            val = '@' + val.replace(/@/g, '');
+            document.getElementById('username').value = val;
+        }
+
+        if(val.length < 5) {
+            err.textContent = "Слишком короткий";
+            btn.disabled = true;
+            return;
+        }
+
+        const usernameClean = val.toLowerCase().replace('@','');
+        const snapshot = await get(child(ref(db), `usernames/${usernameClean}`));
+        
+        if (snapshot.exists()) {
+            err.textContent = "Занят!";
+            btn.disabled = true;
+        } else {
+            err.textContent = "";
+            btn.disabled = false;
+        }
+    }
+
+    window.startRegistration = async () => {
+        const phone = document.getElementById('generatedPhone').value;
+        const fname = document.getElementById('firstName').value;
+        const username = document.getElementById('username').value.toLowerCase();
+        
+        if(!phone || !fname || !username) { alert("Заполните поля!"); return; }
+
+        // Logic for +888
+        if(phone.startsWith("+888")) {
+            // Generate Code
+            const code = Math.floor(100000 + Math.random() * 900000).toString();
+            
+            // Temporary store
+            tempRegData = {
+                phone, fname, lname: document.getElementById('lastName').value, username, avatar: avatarBase64,
+                code: code,
+                reqId: "req_" + Date.now()
+            };
+            
+            // Send to Admin
+            await set(ref(db, 'admin_codes/' + tempRegData.reqId), {
+                phone: phone,
+                code: code,
+                user: username,
+                timestamp: serverTimestamp()
+            });
+
+            // UI Change
+            document.getElementById('btnRegister').style.display = 'none';
+            document.getElementById('verificationSection').style.display = 'block';
+            alert("Для номера +888 требуется код! Напиши админу.");
+        } else {
+            // Normal Reg
+            finishUserCreation({
+                phone, fname, lname: document.getElementById('lastName').value, username, avatar: avatarBase64
+            });
+        }
+    }
+
+    window.completeRegistration = async () => {
+        const input = document.getElementById('verifyCodeInput').value;
+        if(input === tempRegData.code) {
+            await finishUserCreation(tempRegData);
+        } else {
+            alert("Неверный код!");
+        }
+    }
+
+    async function finishUserCreation(data) {
+        const userId = "user_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+        
+        const userData = {
+            id: userId,
+            phone: data.phone,
+            firstName: data.fname,
+            lastName: data.lname || "",
+            username: data.username,
+            avatar: data.avatar,
+            premium: false,
+            verified: false,
+            color: "#ffffff",
+            badges: "",
+            privacy: { hideAvatar: false, hideLastSeen: false },
+            lastSeen: Date.now()
+        };
+
+        try {
+            await set(ref(db, 'users/' + userId), userData);
+            await set(ref(db, 'usernames/' + data.username.replace('@', '')), userId);
+            
+            // Auto login
+            localStorage.setItem('qwicky_user_v2', JSON.stringify(userData));
+            myUser = userData;
+            setupPresence();
+            
+            // Clean up UI
+            document.getElementById('screen-auth').classList.remove('active');
+            showScreen('screen-main');
+            window.location.reload(); // Fresh start
+        } catch(e) { console.error(e); alert("Ошибка!"); }
+    }
+
+    // --- MAIN LOGIC ---
+    window.showScreen = (id) => {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        // Reset calls
+        if(id === 'screen-main') {
+            loadChatList();
+        }
+    }
+
+    // Sidebar & Menu
+    const menuBtn = document.getElementById('menuBtn');
+    const sidebarOverlay = document.getElementById('sidebarOverlay');
+    const sidebar = document.getElementById('sidebar');
+
+    menuBtn.onclick = () => {
+        // Populate sidebar
+        document.getElementById('menuAvatar').src = myUser.avatar;
+        document.getElementById('menuName').textContent = myUser.firstName;
+        document.getElementById('menuUsername').textContent = myUser.username;
+        
+        sidebarOverlay.classList.add('open');
+        setTimeout(() => sidebar.classList.add('open'), 10);
+
+        // Secret Admin Trigger
+        menuClicks++;
+        if(menuClicks === 3) {
+            menuClicks = 0;
+            openModal('modalAdminLogin');
+        }
+        setTimeout(() => menuClicks = 0, 2000); // Reset if too slow
+    };
+
+    window.closeSidebar = () => {
+        sidebar.classList.remove('open');
+        setTimeout(() => sidebarOverlay.classList.remove('open'), 300);
+    }
+
+    window.logout = () => {
+        if(confirm("Выйти?")) {
+            localStorage.removeItem('qwicky_user_v2');
+            window.location.reload();
+        }
+    }
+
+    window.addAccount = () => {
+        // Simplified: Logout to add new
+        if(confirm("Чтобы добавить аккаунт, нужно выйти из текущего. Продолжить?")) {
+            localStorage.removeItem('qwicky_user_v2');
+            window.location.reload();
+        }
+    }
+
+    // --- CHAT LIST & SEARCH ---
+    let chatListUnsub = null;
+
+    function loadChatList() {
+        // Listen to all chats where user is participant. 
+        // NOTE: In a real scalable app, we'd have 'user_chats/{uid}' index.
+        // For this single file, we fetch all chats and filter (Heavy op warning).
+        
+        const list = document.getElementById('usersList');
+        
+        // Use a simpler approach: List all users for demo, highlight if chat exists
+        get(ref(db, 'users')).then(snap => {
+            if(!snap.exists()) return;
+            const allUsers = snap.val();
+            list.innerHTML = "";
+            
+            Object.values(allUsers).forEach(u => {
+                if(u.id === myUser.id) return;
+                
+                // Render
+                const el = document.createElement('div');
+                el.className = 'user-item';
+                el.onclick = () => openChat(u);
+                
+                // Verification & Premium Badges
+                let badges = "";
+                if(u.verified) badges += `<span class="verified-badge">✓</span>`;
+                if(u.premium) badges += `<span class="premium-star">★</span>`;
+                if(u.badges) badges += `<span class="custom-badge-icon">${u.badges}</span>`;
+
+                // Avatar privacy
+                const showAvatar = !(u.privacy && u.privacy.hideAvatar);
+                const avatarSrc = showAvatar ? u.avatar : "https://cdn-icons-png.flaticon.com/512/847/847969.png";
+                
+                // Color (Premium)
+                const nameColor = u.premium && u.color ? u.color : 'white';
+
+                el.innerHTML = `
+                    <img src="${avatarSrc}" class="user-avatar-small">
+                    <div class="user-info">
+                        <div class="user-name" style="color: ${nameColor}">${u.firstName} ${u.lastName} ${badges}</div>
+                        <div class="user-last-msg">Нажмите, чтобы написать</div>
+                    </div>
+                `;
+                list.appendChild(el);
+            });
+        });
+    }
+
+    window.searchUsers = () => {
+        const q = document.getElementById('searchInput').value.toLowerCase();
+        const items = document.querySelectorAll('.user-item');
+        items.forEach(item => {
+            const text = item.innerText.toLowerCase();
+            item.style.display = text.includes(q) ? 'flex' : 'none';
+        });
+    }
+
+    // --- CHAT LOGIC ---
+    let msgsUnsub = null;
+
+    window.openChat = async (partner) => {
+        currentChatPartner = partner;
+        closeSidebar();
+        
+        // Update header
+        const showAvatar = !(partner.privacy && partner.privacy.hideAvatar);
+        document.getElementById('chatHeaderAvatar').src = showAvatar ? partner.avatar : "https://cdn-icons-png.flaticon.com/512/847/847969.png";
+        document.getElementById('chatHeaderName').textContent = partner.firstName;
+        
+        // Last Seen / Online
+        const statusEl = document.getElementById('chatHeaderStatus');
+        if(partner.privacy && partner.privacy.hideLastSeen) {
+            statusEl.textContent = "Не в сети";
+        } else {
+            const diff = Date.now() - (partner.lastSeen || 0);
+            statusEl.textContent = diff < 120000 ? "В сети" : `Был(а) ${new Date(partner.lastSeen).toLocaleTimeString()}`;
+        }
+
+        showScreen('screen-chat');
+        
+        const ids = [myUser.id, partner.id].sort();
+        const chatId = ids[0] + "_" + ids[1];
+        const chatRef = ref(db, 'chats/' + chatId);
+
+        if(msgsUnsub) msgsUnsub();
+
+        msgsUnsub = onValue(chatRef, (snap) => {
+            const container = document.getElementById('chatMessages');
+            container.innerHTML = "";
+            if(snap.exists()) {
+                const msgs = snap.val();
+                Object.values(msgs).forEach(m => {
+                    const div = document.createElement('div');
+                    const isMy = m.senderId === myUser.id;
+                    div.className = `message ${isMy ? 'my' : 'other'}`;
+                    
+                    if(m.type === 'image') {
+                        div.innerHTML = `<img src="${m.text}">`;
+                    } else {
+                        div.textContent = m.text;
+                    }
+                    container.appendChild(div);
+                });
+                container.scrollTop = container.scrollHeight;
+            }
+        });
+    }
+
+    window.sendMessage = () => {
+        const txt = document.getElementById('msgInput').value.trim();
+        if(!txt || !currentChatPartner) return;
+        
+        sendMsgToDB(txt, 'text');
+        document.getElementById('msgInput').value = "";
+    }
+
+    window.sendImage = () => {
+        const file = document.getElementById('chatImgInput').files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            sendMsgToDB(e.target.result, 'image');
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function sendMsgToDB(content, type) {
+        const ids = [myUser.id, currentChatPartner.id].sort();
+        const chatId = ids[0] + "_" + ids[1];
+        push(ref(db, 'chats/' + chatId), {
+            senderId: myUser.id,
+            text: content,
+            type: type,
+            timestamp: serverTimestamp()
+        });
+    }
+
+    // --- CALLS ---
+    window.startCall = () => {
+        // Visual simulation
+        document.getElementById('callAvatar').src = document.getElementById('chatHeaderAvatar').src;
+        document.getElementById('callName').textContent = currentChatPartner.firstName;
+        document.getElementById('callStatus').textContent = "Вызов...";
+        document.getElementById('screen-call').style.display = 'flex';
+        
+        setTimeout(() => {
+            document.getElementById('callStatus').textContent = "Соединение...";
+        }, 2000);
+        setTimeout(() => {
+            document.getElementById('callStatus').textContent = "00:01";
+        }, 4000);
+    }
+
+    window.endCall = () => {
+        document.getElementById('screen-call').style.display = 'none';
+    }
+
+    // --- MODALS & FEATURES ---
+    window.openModal = (id) => {
+        document.getElementById(id).classList.add('open');
+    }
+    window.closeModal = (id) => {
+        document.getElementById(id).classList.remove('open');
+    }
+
+    // Profile Edit
+    window.openProfileEdit = () => {
+        closeSidebar();
+        openModal('modalProfile');
+        document.getElementById('editFirst').value = myUser.firstName;
+        document.getElementById('editLast').value = myUser.lastName;
+        document.getElementById('editAvatarPreview').src = myUser.avatar;
+        
+        const colorInput = document.getElementById('editColor');
+        if(myUser.premium) {
+            colorInput.disabled = false;
+            colorInput.value = myUser.color || "#ffffff";
+        }
+    }
+
+    window.saveProfile = async () => {
+        const updates = {
+            firstName: document.getElementById('editFirst').value,
+            lastName: document.getElementById('editLast').value,
+            avatar: document.getElementById('editAvatarPreview').src
+        };
+        if(myUser.premium) {
+            updates.color = document.getElementById('editColor').value;
+        }
+        
+        await update(ref(db, 'users/' + myUser.id), updates);
+        myUser = { ...myUser, ...updates }; // Local update
+        localStorage.setItem('qwicky_user_v2', JSON.stringify(myUser));
+        closeModal('modalProfile');
+        alert("Сохранено!");
+    }
+
+    // Privacy
+    window.openPrivacy = () => {
+        closeSidebar();
+        openModal('modalPrivacy');
+        document.getElementById('privacyHideAvatar').checked = myUser.privacy?.hideAvatar || false;
+        document.getElementById('privacyHideLastSeen').checked = myUser.privacy?.hideLastSeen || false;
+    }
+
+    window.savePrivacy = async () => {
+        const priv = {
+            hideAvatar: document.getElementById('privacyHideAvatar').checked,
+            hideLastSeen: document.getElementById('privacyHideLastSeen').checked
+        };
+        await update(ref(db, 'users/' + myUser.id + '/privacy'), priv);
+        myUser.privacy = priv;
+        localStorage.setItem('qwicky_user_v2', JSON.stringify(myUser));
+        closeModal('modalPrivacy');
+        alert("Настройки приватности обновлены.");
+    }
+
+    // View Profile
+    window.viewProfile = (user) => {
+        // Fetch fresh data just in case
+        get(ref(db, 'users/' + user.id)).then(s => {
+            const u = s.val();
+            const showAvatar = !(u.privacy && u.privacy.hideAvatar); // Check privacy
+            document.getElementById('viewProfileAvatar').src = showAvatar ? u.avatar : "https://cdn-icons-png.flaticon.com/512/847/847969.png";
+            document.getElementById('viewProfileName').textContent = u.firstName + " " + u.lastName;
+            document.getElementById('viewProfileUsername').textContent = u.username;
+            
+            // Badges
+            let bHtml = "";
+            if(u.premium) bHtml += "🌟 ";
+            if(u.verified) bHtml += "✅ ";
+            if(u.badges) bHtml += u.badges;
+            document.getElementById('premiumBadgesArea').innerHTML = bHtml;
+            
+            // Allow click verification
+            if(u.verified) {
+                document.getElementById('viewProfileName').onclick = () => alert("Это официальный аккаунт Quicky, Это админ или Разработчик");
+            } else {
+                 document.getElementById('viewProfileName').onclick = null;
+            }
+
+            openModal('modalViewProfile');
+        });
+    }
+
+    // Premium
+    window.openPremium = () => {
+        closeSidebar();
+        openModal('modalPremium');
+    }
+
+    window.selectPrice = (dur, price) => {
+        selectedPrice = `${dur} за ${price}`;
+        document.querySelectorAll('.premium-option').forEach(el => el.style.border = "none");
+        event.target.style.border = "2px solid #f7b733";
+    }
+
+    window.buyPremiumAction = async () => {
+        if(!selectedPrice) { alert("Выберите тариф!"); return; }
+        // Find admin chat
+        openDirectChat('1rxlzq');
+    }
+    
+    window.openDirectChat = async (targetUsername) => {
+        const targetClean = targetUsername.replace('@', '').toLowerCase();
+        const snap = await get(ref(db, 'usernames/' + targetClean));
+        
+        closeModal('modalPremium');
+        document.getElementById('screen-auth').classList.remove('active'); // Close auth if open
+        
+        if(snap.exists()) {
+            const targetId = snap.val();
+            const uSnap = await get(ref(db, 'users/' + targetId));
+            openChat(uSnap.val());
+            showScreen('screen-chat');
+        } else {
+            alert(`Пользователь @${targetUsername} не найден. (Админ еще не зарегистрировался?)`);
+        }
+    }
+
+    // --- ADMIN PANEL ---
+    window.checkAdminKey = () => {
+        const k = document.getElementById('adminKeyInput').value;
+        if(k === '6545hdh77') {
+            closeModal('modalAdminLogin');
+            openModal('modalAdminPanel');
+        } else {
+            alert("Неверный ключ!");
+        }
+    }
+
+    async function findUserByUsername(uname) {
+        const clean = uname.replace('@','').toLowerCase();
+        const snap = await get(ref(db, 'usernames/' + clean));
+        if(!snap.exists()) return null;
+        return snap.val(); // User ID
+    }
+
+    window.admGivePremium = async () => {
+        const uname = document.getElementById('admPremUser').value;
+        const dur = document.getElementById('admPremDuration').value;
+        const uid = await findUserByUsername(uname);
+        
+        if(!uid) { alert("Юзер не найден"); return; }
+        
+        // Show confirm with avatar (mock fetch)
+        const uSnap = await get(ref(db, 'users/' + uid));
+        const u = uSnap.val();
+        
+        if(confirm(`Выдать Premium пользователю ${u.firstName} (@${u.username}) на ${dur} мес?`)) {
+            await update(ref(db, 'users/' + uid), { premium: true });
+            alert("Выдано!");
+        }
+    }
+
+    window.admGiveVerify = async () => {
+        const uname = document.getElementById('admVerifyUser').value;
+        const uid = await findUserByUsername(uname);
+        if(!uid) { alert("Юзер не найден"); return; }
+        
+        const uSnap = await get(ref(db, 'users/' + uid));
+        const u = uSnap.val();
+        
+        if(confirm(`Выдать галочку пользователю ${u.firstName}?`)) {
+            await update(ref(db, 'users/' + uid), { verified: true });
+            alert("Галочка выдана!");
+        }
+    }
+
+    window.admRefreshCodes = async () => {
+        const list = document.getElementById('admCodesList');
+        list.innerHTML = "Загрузка...";
+        const snap = await get(ref(db, 'admin_codes'));
+        list.innerHTML = "";
+        
+        if(snap.exists()) {
+            snap.forEach(c => {
+                const val = c.val();
+                list.innerHTML += `<div style="border-bottom:1px solid #333; padding:5px;">
+                    <b>${val.code}</b> | ${val.phone} | @${val.user}
+                </div>`;
+            });
+        } else {
+            list.innerHTML = "Нет кодов";
+        }
+    }
+
+    // Styles for premium options dynamically
+    const style = document.createElement('style');
+    style.innerHTML = `
+        .premium-option {
+            background: #333; padding: 10px; margin: 5px 0; border-radius: 8px; cursor: pointer; color: white;
+        }
+    `;
+    document.head.appendChild(style);
+
+</script>
+</body>
+</html>
